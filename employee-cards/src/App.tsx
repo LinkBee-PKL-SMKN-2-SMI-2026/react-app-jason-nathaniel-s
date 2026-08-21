@@ -1,47 +1,85 @@
-import { useState } from "react";
-import type { Employee } from "./types/Employee";
-import { EmployeeCard } from "./components/EmployeeCard";
-import { EmployeeForm } from "./components/EmployeeForm";
-
-const initialEmployees: Employee[] = [
-  { id: 1, name: "Budi Santoso", role: "Frontend Developer", department: "IT", isActive: true },
-  { id: 2, name: "Siti Rahayu", role: "HR Specialist", department: "HR", isActive: true },
-  { id: 3, name: "Ahmad Fauzi", role: "Financial Analyst", department: "Finance", isActive: false },
-  { id: 4, name: "Diana Putri", role: "Digital Marketing Lead", department: "Marketing", isActive: true },
-  { id: 5, name: "Rizki Pratama", role: "Operations Manager", department: "Operations", isActive: true },
-];
+import { useState, useEffect } from "react";
+import axios from "axios";
+import type { Vehicle } from "./types/Vehicle";
+import { VehicleCard } from "./components/VehicleCard";
+import { VehicleForm } from "./components/VehicleForm";
 
 function App() {
-  const [employees, setEmployees] = useState<Employee[]>(initialEmployees);
+  // 3 State Utama sesuai requirement
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string>("");
 
-  const handleAddEmployee = (newEmployee: Employee) => {
-    setEmployees((prevEmployees) => [...prevEmployees, newEmployee]);
+  // useEffect untuk Fetch Data API saat pertama kali komponen dimuat
+  useEffect(() => {
+    const fetchVehicles = async () => {
+      try {
+        const response = await axios.get("https://rent-car-pkl.linkbee.id/api/vehicles");
+        setVehicles(response.data.data); // Sesuaikan dengan struktur response API (biasanya ada .data)
+        setIsLoading(false);
+      } catch (err) {
+        setError("Gagal memuat data kendaraan dari server.");
+        setIsLoading(false);
+      }
+    };
+
+    fetchVehicles();
+  }, []); // Array kosong agar hanya dijalankan SEKALI saat mount
+
+  // Fungsi Callback dari Form
+  const handleAddVehicle = (newVehicle: Vehicle) => {
+    setVehicles((prev) => [newVehicle, ...prev]); // Di-push ke paling atas
   };
 
   return (
     <div className="min-h-screen bg-slate-50 py-12 px-4">
       <div className="max-w-6xl mx-auto">
         <h1 className="text-3xl font-bold text-slate-800 mb-2 text-center">
-          Manajemen Karyawan
+          Katalog Rent Car
         </h1>
         <p className="text-slate-500 text-center mb-10">
-          Tambahkan karyawan baru melalui form di samping
+          Data diambil langsung dari API Real-time
         </p>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           
+          {/* Form di Kiri */}
           <div className="lg:col-span-1">
             <div className="sticky top-8">
-              <EmployeeForm onAddEmployee={handleAddEmployee} />
+              <VehicleForm onAddVehicle={handleAddVehicle} />
             </div>
           </div>
 
+          {/* List di Kanan */}
           <div className="lg:col-span-2">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {employees.map((employee) => (
-                <EmployeeCard key={employee.id} employee={employee} />
-              ))}
-            </div>
+            {/* State 1: Loading */}
+            {isLoading && (
+              <div className="text-center py-20">
+                <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-current border-r-transparent align-[-0.125em] motion-reduce:animate-[spin_1.5s_linear_infinite] text-slate-800"></div>
+                <p className="mt-4 text-slate-500">Mengambil data kendaraan...</p>
+              </div>
+            )}
+
+            {/* State 2: Error */}
+            {error && (
+              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+                <p className="font-medium">Error:</p>
+                <p>{error}</p>
+              </div>
+            )}
+
+            {/* State 3: Data Tampil */}
+            {!isLoading && !error && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {vehicles.length === 0 ? (
+                  <p className="text-slate-400 col-span-2 text-center py-10">Tidak ada kendaraan.</p>
+                ) : (
+                  vehicles.map((vehicle) => (
+                    <VehicleCard key={vehicle.id} vehicle={vehicle} />
+                  ))
+                )}
+              </div>
+            )}
           </div>
 
         </div>
