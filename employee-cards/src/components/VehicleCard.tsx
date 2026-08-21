@@ -1,24 +1,36 @@
-import type { Vehicle } from "../types/Vehicle";
+interface Vehicle {
+  id: string;
+  name: string;
+  brand: string;
+  plateNumber: string;
+  transmission: "MANUAL" | "AUTOMATIC";
+  category: {
+    id: string;
+    name: string;
+  };
+}
 
 interface VehicleCardProps {
   vehicle: Vehicle;
+  onDelete: (id: string) => void;
 }
 
-export function VehicleCard({ vehicle }: VehicleCardProps) {
+export default function VehicleCard({ vehicle, onDelete }: VehicleCardProps) {
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-5 hover:shadow-md transition-shadow">
-      <div className="flex justify-between items-start mb-3">
+    <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex justify-between items-start gap-4">
+      <div>
         <h3 className="text-lg font-bold text-slate-800">{vehicle.name}</h3>
-        <span className={`text-xs font-semibold px-2 py-1 rounded-full ${vehicle.transmission === "AUTOMATIC" ? "bg-blue-100 text-blue-700" : "bg-amber-100 text-amber-700"}`}>
-          {vehicle.transmission}
-        </span>
+        <p className="text-slate-600 text-sm">Merek: {vehicle.brand}</p>
+        <p className="text-slate-600 text-sm">Plat: {vehicle.plateNumber}</p>
+        <p className="text-slate-600 text-sm">Transmisi: {vehicle.transmission}</p>
+        <p className="text-slate-600 text-sm">Kategori: {vehicle.category.name}</p>
       </div>
-      
-      <div className="space-y-1 text-sm text-slate-600">
-        <p><span className="font-medium text-slate-800">Merek:</span> {vehicle.brand}</p>
-        <p><span className="font-medium text-slate-800">Plat:</span> {vehicle.plateNumber}</p>
-        <p><span className="font-medium text-slate-800">Kategori:</span> {vehicle.category.name}</p>
-      </div>
+      <button
+        onClick={() => onDelete(vehicle.id)}
+        className="bg-red-500 hover:bg-red-700 text-white text-sm font-bold py-2 px-3 rounded-lg shrink-0 transition-colors"
+      >
+        Hapus
+      </button>
     </div>
   );
 }

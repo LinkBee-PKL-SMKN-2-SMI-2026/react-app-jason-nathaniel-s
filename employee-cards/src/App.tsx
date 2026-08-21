@@ -1,91 +1,137 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState, useCallback } from "react";
 import axios from "axios";
-import type { Vehicle } from "./types/Vehicle";
-import { VehicleCard } from "./components/VehicleCard";
-import { VehicleForm } from "./components/VehicleForm";
+import VehicleForm from "./components/VehicleForm";
+import VehicleCard from "./components/VehicleCard";
 
-function App() {
-  // 3 State Utama sesuai requirement
+// ⬇️ GANTI DENGAN TOKEN ADMIN ASLI
+const ADMIN_TOKEN = import.meta.env.VITE_ADMIN_TOKEN;
+interface Vehicle {
+  id: string;
+  name: string;
+  brand: string;
+  plateNumber: string;
+  transmission: "MANUAL" | "AUTOMATIC";
+  category: {
+    id: string;
+    name: string;
+  };
+}
+
+export default function App() {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string>("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  // useEffect untuk Fetch Data API saat pertama kali komponen dimuat
+  // ⬇️ PERHATIKAN: response.data.data (karena API bungkus dengan { success, message, data })
+  const fetchVehicles = useCallback(async () => {
+    setIsLoading(true);
+    setError("");
+    try {
+      const response = await axios.get(
+        "https://rent-car-pkl.linkbee.id/api/vehicles"
+      );
+      setVehicles(response.data.data);
+    } catch (err: any) {
+      setError(err.message || "Gagal mengambil data kendaraan");
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
-    const fetchVehicles = async () => {
-      try {
-        const response = await axios.get("https://rent-car-pkl.linkbee.id/api/vehicles");
-        setVehicles(response.data.data); // Sesuaikan dengan struktur response API (biasanya ada .data)
-        setIsLoading(false);
-      } catch (err) {
-        setError("Gagal memuat data kendaraan dari server.");
-        setIsLoading(false);
-      }
-    };
-
     fetchVehicles();
-  }, []); // Array kosong agar hanya dijalankan SEKALI saat mount
+  }, [fetchVehicles]);
 
-  // Fungsi Callback dari Form
-  const handleAddVehicle = (newVehicle: Vehicle) => {
-    setVehicles((prev) => [newVehicle, ...prev]); // Di-push ke paling atas
+  // POST
+  const handleAddVehicle = async (formData: {
+    name: string;
+    brand: string;
+    plateNumber: string;
+    transmission: "MANUAL" | "AUTOMATIC";
+    categoryId: string;
+  }) => {
+    try {
+      await axios.post(
+        "https://rent-car-pkl.linkbee.id/api/vehicles",
+        formData,
+        {
+          headers: {
+            Authorization: `Bearer ${ADMIN_TOKEN}`,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+      fetchVehicles();
+      alert("Kendaraan berhasil ditambahkan!");
+    } catch (err: any) {
+      if (err.response) {
+        alert(
+          `Gagal menambahkan: ${err.response.data.message || "Terjadi kesalahan"}`
+        );
+      } else {
+        alert("Gagal menambahkan kendaraan. Cek jaringan.");
+      }
+    }
+  };
+
+  // DELETE
+  const handleDeleteVehicle = async (id: string) => {
+    if (!window.confirm("Yakin ingin menghapus kendaraan ini?")) {
+      return;
+    }
+    try {
+      await axios.delete(
+        `https://rent-car-pkl.linkbee.id/api/vehicles/${id}`,
+        {
+          headers: {
+            Authorization: `Bearer ${ADMIN_TOKEN}`,
+          },
+        }
+      );
+      fetchVehicles();
+      alert("Kendaraan berhasil dihapus!");
+    } catch (err: any) {
+      if (err.response) {
+        alert(
+          `Gagal menghapus: ${err.response.data.message || "Terjadi kesalahan"}`
+        );
+      } else {
+        alert("Gagal menghapus kendaraan. Cek jaringan.");
+      }
+    }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 py-12 px-4">
-      <div className="max-w-6xl mx-auto">
-        <h1 className="text-3xl font-bold text-slate-800 mb-2 text-center">
-          Katalog Rent Car
-        </h1>
-        <p className="text-slate-500 text-center mb-10">
-          Data diambil langsung dari API Real-time
-        </p>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          
-          {/* Form di Kiri */}
-          <div className="lg:col-span-1">
-            <div className="sticky top-8">
-              <VehicleForm onAddVehicle={handleAddVehicle} />
+    <div className="container mx-auto p-4">
+      <h1 className="text-2xl font-bold text-slate-800 mb-6">
+        Katalog Kendaraan
+      </h1>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div>
+          <VehicleForm onAddVehicle={handleAddVehicle} />
+        </div>
+        <div>
+          <h2 className="text-xl font-semibold text-slate-800 mb-4">
+            Daftar Kendaraan
+          </h2>
+          {isLoading && <p className="text-slate-500">Memuat data...</p>}
+          {error && <p className="text-red-500">{error}</p>}
+          {!isLoading && !error && (
+            <div className="space-y-4">
+              {vehicles.map((vehicle) => (
+                <VehicleCard
+                  key={vehicle.id}
+                  vehicle={vehicle}
+                  onDelete={() => handleDeleteVehicle(vehicle.id)}
+                />
+              ))}
+              {vehicles.length === 0 && (
+                <p className="text-slate-500">Belum ada kendaraan.</p>
+              )}
             </div>
-          </div>
-
-          {/* List di Kanan */}
-          <div className="lg:col-span-2">
-            {/* State 1: Loading */}
-            {isLoading && (
-              <div className="text-center py-20">
-                <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-current border-r-transparent align-[-0.125em] motion-reduce:animate-[spin_1.5s_linear_infinite] text-slate-800"></div>
-                <p className="mt-4 text-slate-500">Mengambil data kendaraan...</p>
-              </div>
-            )}
-
-            {/* State 2: Error */}
-            {error && (
-              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
-                <p className="font-medium">Error:</p>
-                <p>{error}</p>
-              </div>
-            )}
-
-            {/* State 3: Data Tampil */}
-            {!isLoading && !error && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {vehicles.length === 0 ? (
-                  <p className="text-slate-400 col-span-2 text-center py-10">Tidak ada kendaraan.</p>
-                ) : (
-                  vehicles.map((vehicle) => (
-                    <VehicleCard key={vehicle.id} vehicle={vehicle} />
-                  ))
-                )}
-              </div>
-            )}
-          </div>
-
+          )}
         </div>
       </div>
     </div>
   );
 }
-
-export default App;
